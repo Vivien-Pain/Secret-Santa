@@ -1,98 +1,104 @@
-import { AnimatePresence } from "motion/react";
-import { useLocalStorage } from "./hooks/useLocalStorage";
-import { generateSecretSantaDraw } from "./utils/draw";
-import Snowfall from "./components/Snowfall";
-import Landing from "./components/Landing";
-import ParticipantsForm from "./components/ParticipantsForm";
-import DrawReveal from "./components/DrawReveal";
+import { useState } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { Volume2, VolumeX } from 'lucide-react';
+import { useLocalStorage } from './hooks/useLocalStorage';
+import { generateSecretSantaDraw } from './utils/draw';
+import GreatHall3D from './components/GreatHall3D';
+import Landing from './components/Landing';
+import ParticipantsForm from './components/ParticipantsForm';
+import DrawReveal from './components/DrawReveal';
 
 export default function App() {
-    // Persistance automatique de l'étape, des participants et du tirage
-    const [step, setStep] = useLocalStorage("santa_step", "landing");
-    const [participants, setParticipants] = useLocalStorage("santa_participants", []);
-    const [pairs, setPairs] = useLocalStorage("santa_pairs", []);
+    const [screen, setScreen] = useState('landing'); // 'landing' | 'participants' | 'reveal'
+    const [participants, setParticipants] = useLocalStorage('goblet_participants', []);
+    const [pairs, setPairs] = useLocalStorage('goblet_pairs', []);
+    const [isBurningRed, setIsBurningRed] = useState(false);
+    const [isMuted, setIsMuted] = useState(true);
 
-    // Démarrer une nouvelle configuration
-    const handleStartNew = () => {
-        setPairs([]);
-        setStep("participants");
+    const handleToggleAudio = () => {
+        setIsMuted((prev) => !prev);
+        // Ajoute ici ta logique pour jouer/mettre en pause ton fichier audio
     };
 
-    // Reprendre un tirage déjà généré
-    const handleResumeDraw = () => {
-        if (pairs.length >= 3) {
-            setStep("draw");
-        } else {
-            setStep("participants");
-        }
+    const handleAddParticipant = (name) => {
+        setParticipants((prev) => [...prev, name]);
     };
 
-    // Générer le tirage et passer à l'écran de révélation
+    const handleRemoveParticipant = (nameToRemove) => {
+        setParticipants((prev) => prev.filter((p) => p !== nameToRemove));
+    };
+
     const handleLaunchDraw = () => {
         const generatedPairs = generateSecretSantaDraw(participants);
         setPairs(generatedPairs);
-        setStep("draw");
+        setIsBurningRed(false);
+        setScreen('reveal');
     };
 
-    // Marquer un participant comme ayant déjà vu sa carte
     const handleMarkRevealed = (giverName) => {
-        setPairs((prevPairs) =>
-            prevPairs.map((pair) =>
+        setPairs((prev) =>
+            prev.map((pair) =>
                 pair.giver === giverName ? { ...pair, revealed: true } : pair
             )
         );
     };
 
-    // Réinitialiser complètement l'application
     const handleResetAll = () => {
-        setParticipants([]);
         setPairs([]);
-        setStep("landing");
+        setIsBurningRed(false);
+        setScreen('participants');
     };
 
     return (
-        <div className="relative min-h-screen flex flex-col justify-between bg-linear-to-b from-[#081C14] via-[#0B251B] to-[#06140E] font-sans overflow-x-hidden">
-            {/* Décor de flocons animés */}
-            <Snowfall />
+        <main className="relative min-h-screen w-full overflow-hidden film-grain">
+            {/* Bouton Audio style gravure laiton */}
+            <button
+                onClick={handleToggleAudio}
+                aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
+                className="fixed top-5 right-5 z-40 p-2.5 bg-[#0d0b09]/80 border border-[#c5a059]/35 text-[#c5a059] hover:bg-[#1a1612] backdrop-blur-md transition-colors cursor-pointer"
+            >
+                {isMuted ? (
+                    <VolumeX className="w-4 h-4 text-[#786f61]" />
+                ) : (
+                    <Volume2 className="w-4 h-4" />
+                )}
+            </button>
 
-            {/* Contenu principal centré */}
-            <main className="relative z-10 flex-1 flex items-center justify-center py-8">
-                <AnimatePresence mode="wait">
-                    {step === "landing" && (
-                        <Landing
-                            key="landing"
-                            onStart={handleStartNew}
-                            hasSavedDraw={pairs.length >= 3}
-                            onResume={handleResumeDraw}
-                        />
-                    )}
+            {/* Scène 3D persistante en arrière-plan */}
+            <GreatHall3D isBurningRed={isBurningRed} />
 
-                    {step === "participants" && (
-                        <ParticipantsForm
-                            key="participants"
-                            participants={participants}
-                            setParticipants={setParticipants}
-                            onLaunchDraw={handleLaunchDraw}
-                            onBack={() => setStep("landing")}
-                        />
-                    )}
+            {/* Navigation animée entre les 3 écrans */}
+            <AnimatePresence mode="wait">
+                {screen === 'landing' && (
+                    <Landing
+                        key="landing"
+                        onStart={() => setScreen('participants')}
+                        hasSavedSession={pairs.length >= 3}
+                        onResume={() => setScreen('reveal')}
+                    />
+                )}
 
-                    {step === "draw" && (
-                        <DrawReveal
-                            key="draw"
-                            pairs={pairs}
-                            onMarkRevealed={handleMarkRevealed}
-                            onResetAll={handleResetAll}
-                            onEditParticipants={() => setStep("participants")}
-                        />
-                    )}
-                </AnimatePresence>
-            </main>
+                {screen === 'participants' && (
+                    <ParticipantsForm
+                        key="participants"
+                        participants={participants}
+                        onAddParticipant={handleAddParticipant}
+                        onRemoveParticipant={handleRemoveParticipant}
+                        onLaunchDraw={handleLaunchDraw}
+                        onBack={() => setScreen('landing')}
+                    />
+                )}
 
-            {/* Pied de page discret */}
-            <footer className="relative z-10 py-4 text-center text-xs text-[#FDFBF7]/40">
-                Secret Santa • Mode Pass & Play
-            </footer>
-        </div>
+                {screen === 'reveal' && (
+                    <DrawReveal
+                        key="reveal"
+                        pairs={pairs}
+                        onMarkRevealed={handleMarkRevealed}
+                        onResetAll={handleResetAll}
+                        onFlameColorChange={setIsBurningRed}
+                    />
+                )}
+            </AnimatePresence>
+        </main>
     );
 }

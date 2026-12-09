@@ -1,169 +1,178 @@
-import { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import {
-    UserPlus,
-    Trash2,
-    Sparkles,
-    AlertCircle,
-    Users,
-    ArrowLeft,
-} from "lucide-react";
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { X, ArrowLeft } from 'lucide-react';
+import { soundEngine } from '../utils/sound';
+
+// Blason minimaliste de Poudlard en SVG pour le bas du parchemin
+function HogwartsCrestStamp() {
+    return (
+        <svg viewBox="0 0 64 74" className="w-11 h-12 text-[#4a2c11]/70 mx-auto" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M8 6 H56 V36 C56 54 32 68 32 68 C32 68 8 54 8 36 Z" />
+            <path d="M32 6 V68 M8 34 H56" strokeWidth="1.5" />
+            <text x="20" y="26" fontSize="11" fill="currentColor" stroke="none" fontFamily="serif" fontWeight="bold" textAnchor="middle">G</text>
+            <text x="44" y="26" fontSize="11" fill="currentColor" stroke="none" fontFamily="serif" fontWeight="bold" textAnchor="middle">S</text>
+            <text x="20" y="50" fontSize="11" fill="currentColor" stroke="none" fontFamily="serif" fontWeight="bold" textAnchor="middle">P</text>
+            <text x="44" y="50" fontSize="11" fill="currentColor" stroke="none" fontFamily="serif" fontWeight="bold" textAnchor="middle">S</text>
+        </svg>
+    );
+}
 
 export default function ParticipantsForm({
     participants,
-    setParticipants,
+    onAddParticipant,
+    onRemoveParticipant,
     onLaunchDraw,
     onBack,
 }) {
-    const [nameInput, setNameInput] = useState("");
-    const [error, setError] = useState("");
+    const [name, setName] = useState('');
+    const [error, setError] = useState('');
+    const [shakeKey, setShakeKey] = useState(0);
 
-    const handleAddParticipant = (e) => {
+    const triggerError = (msg) => {
+        soundEngine.playReject();
+        setError(msg);
+        setShakeKey((prev) => prev + 1);
+    };
+
+    const handleSubmit = (e) => {
         e.preventDefault();
-        const trimmed = nameInput.trim();
+        const trimmed = name.trim();
 
         if (!trimmed) {
-            setError("Veuillez entrer un prénom avant d'ajouter.");
+            triggerError('Inscrivez un nom sur le parchemin.');
             return;
         }
 
-        // Vérification des doublons insensible à la casse ("Lucas" === "lucas")
         const isDuplicate = participants.some(
             (p) => p.toLowerCase() === trimmed.toLowerCase()
         );
 
         if (isDuplicate) {
-            setError(`"${trimmed}" est déjà dans la liste !`);
+            triggerError(`« ${trimmed} » figure déjà sur la liste.`);
             return;
         }
 
-        setParticipants([...participants, trimmed]);
-        setNameInput("");
-        setError("");
-    };
-
-    const handleRemoveParticipant = (nameToRemove) => {
-        setParticipants(participants.filter((p) => p !== nameToRemove));
-        if (error) setError("");
+        onAddParticipant(trimmed);
+        setName('');
+        setError('');
     };
 
     const canLaunch = participants.length >= 3;
-    const remainingNeeded = 3 - participants.length;
 
     return (
-        <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.3 }}
-            className="w-full max-w-lg mx-auto px-4 py-4"
+        <motion.div
+            initial={{ opacity: 0, x: 30 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -30 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="min-h-screen flex flex-col justify-end lg:justify-center py-6 lg:py-8 px-4 sm:px-8 max-w-lg lg:ml-auto lg:mr-14"
         >
-            {/* En-tête de navigation */}
-            <div className="flex items-center justify-between mb-6">
-                <button
-                    onClick={onBack}
-                    className="inline-flex items-center gap-1.5 text-sm text-[#FDFBF7]/70 hover:text-[#F3D06B] transition-colors cursor-pointer"
-                >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Accueil</span>
-                </button>
+            <div className="hogwarts-parchment p-6 sm:p-8 flex flex-col justify-between max-h-[68vh] lg:max-h-[88vh] relative">
+                {/* En-tête calligraphié */}
+                <div>
+                    <button
+                        onClick={onBack}
+                        className="inline-flex items-center gap-1.5 text-[#5c3818] hover:text-[#1f1005] font-crest text-[11px] font-bold uppercase tracking-[0.18em] mb-4 cursor-pointer transition-colors"
+                    >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>Grande Salle</span>
+                    </button>
 
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#143D2D] border border-[#D4AF37]/30 text-xs font-semibold text-[#F3D06B]">
-                    <Users className="w-3.5 h-3.5" />
-                    <span>
-                        {participants.length} participant{participants.length > 1 ? "s" : ""}
-                    </span>
-                </div>
-            </div>
-
-            {/* Carte principale */}
-            <div className="bg-[#103325]/90 backdrop-blur-md border border-[#D4AF37]/30 rounded-3xl p-6 sm:p-8 shadow-2xl">
-                <h2 className="font-festive text-4xl font-bold text-center text-[#FDFBF7] mb-2">
-                    Les Lutins Participants
-                </h2>
-                <p className="text-sm text-center text-[#FDFBF7]/70 mb-6">
-                    Ajoutez au moins <strong className="text-[#F3D06B]">3 personnes</strong> pour lancer le tirage.
-                </p>
-
-                {/* Formulaire d'ajout */}
-                <form onSubmit={handleAddParticipant} className="mb-4">
-                    <div className="flex gap-2">
-                        <input
-                            type="text"
-                            value={nameInput}
-                            onChange={(e) => {
-                                setNameInput(e.target.value);
-                                if (error) setError("");
-                            }}
-                            placeholder="Ex : Lucas, Emma, Thomas..."
-                            aria-label="Prénom du participant"
-                            className="flex-1 px-4 py-3.5 rounded-xl bg-[#0B251B] border border-[#D4AF37]/30 text-[#FDFBF7] placeholder:text-[#FDFBF7]/40 focus:outline-none focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/20 transition-all"
-                        />
-                        <motion.button
-                            type="submit"
-                            whileHover={{ scale: 1.03 }}
-                            whileTap={{ scale: 0.96 }}
-                            className="px-5 py-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#E2BE48] text-[#0B251B] font-bold inline-flex items-center gap-2 shadow-md cursor-pointer transition-colors"
-                        >
-                            <UserPlus className="w-5 h-5" />
-                            <span className="hidden sm:inline">Ajouter</span>
-                        </motion.button>
+                    <div className="border-b-2 border-[#6e4722]/40 pb-3 text-center">
+                        <h2 className="font-gothic text-3xl sm:text-4xl text-[#1f1106] tracking-wide">
+                            Registre des Sorciers
+                        </h2>
+                        <p className="font-ink italic text-base sm:text-lg text-[#4a2e14] mt-1">
+                            Inscrivez au moins trois noms avant d’allumer la Coupe.
+                        </p>
                     </div>
 
-                    {/* Message d'erreur animé */}
+                    {/* Ligne d'écriture à l'encre */}
+                    <motion.form
+                        key={shakeKey}
+                        animate={shakeKey > 0 ? { x: [-7, 7, -5, 5, -2, 2, 0] } : {}}
+                        transition={{ duration: 0.38 }}
+                        onSubmit={handleSubmit}
+                        className="mt-5 flex items-end gap-3"
+                    >
+                        <div className="flex-1">
+                            <label className="block font-crest text-[10px] font-bold uppercase tracking-[0.2em] text-[#5c3818] mb-1">
+                                Nom du participant
+                            </label>
+                            <input
+                                type="text"
+                                value={name}
+                                onChange={(e) => {
+                                    setName(e.target.value);
+                                    if (error) setError('');
+                                }}
+                                placeholder="Ex : Hermione Granger..."
+                                className="w-full px-2 py-2 bg-transparent border-b-2 border-dotted border-[#4a2c11] focus:border-solid focus:border-[#7f1d1d] focus:outline-none font-ink text-xl sm:text-2xl text-[#1a0e05] placeholder:text-[#7c5834]/60"
+                            />
+                        </div>
+
+                        <motion.button
+                            whileHover={{ scale: 1.03 }}
+                            whileTap={{ scale: 0.97 }}
+                            type="submit"
+                            className="px-5 py-2.5 bg-[#7f1d1d] hover:bg-[#991b1b] border border-[#3d1f0a] text-[#f5ebd6] font-crest text-[11px] font-bold uppercase tracking-[0.18em] shadow-md cursor-pointer transition-colors"
+                        >
+                            Inscrire
+                        </motion.button>
+                    </motion.form>
+
+                    {/* Message d'erreur à l'encre rouge */}
                     <AnimatePresence>
                         {error && (
-                            <motion.div
-                                initial={{ opacity: 0, height: 0, y: -6 }}
-                                animate={{ opacity: 1, height: "auto", y: 0 }}
-                                exit={{ opacity: 0, height: 0, y: -6 }}
-                                className="flex items-center gap-2 text-[#FF8A8A] text-sm mt-2.5 overflow-hidden"
+                            <motion.p
+                                initial={{ opacity: 0, y: -4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0 }}
+                                className="mt-2.5 font-ink italic text-base text-[#8b1515] font-semibold"
                             >
-                                <AlertCircle className="w-4 h-4 shrink-0" />
-                                <span>{error}</span>
-                            </motion.div>
+                                {error}
+                            </motion.p>
                         )}
                     </AnimatePresence>
-                </form>
+                </div>
 
-                {/* Liste dynamique des participants */}
-                <div className="min-h-[160px] max-h-[280px] overflow-y-auto pr-1 space-y-2 mb-6">
+                {/* Liste manuscrite sur le parchemin */}
+                <div className="my-4 flex-1 overflow-y-auto pr-1">
                     {participants.length === 0 ? (
-                        <div className="h-40 flex flex-col items-center justify-center text-center border-2 border-dashed border-[#D4AF37]/20 rounded-2xl p-4">
-                            <p className="text-sm text-[#FDFBF7]/50">
-                                La hotte est encore vide. Commencez par saisir un premier prénom ci-dessus.
+                        <div className="py-8 text-center">
+                            <p className="font-ink italic text-lg text-[#5c3c1e]/80">
+                                Le parchemin est encore vierge...
                             </p>
                         </div>
                     ) : (
-                        <ul className="space-y-2">
+                        <ul className="divide-y divide-[#6e4722]/25">
                             <AnimatePresence initial={false}>
                                 {participants.map((person, index) => (
                                     <motion.li
                                         key={person}
                                         layout
-                                        initial={{ opacity: 0, x: -24, scale: 0.95 }}
-                                        animate={{ opacity: 1, x: 0, scale: 1 }}
-                                        exit={{ opacity: 0, x: 24, scale: 0.9 }}
-                                        transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                                        className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#0B251B]/90 border border-[#D4AF37]/20 group"
+                                        initial={{ opacity: 0, y: 12 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, x: 18 }}
+                                        transition={{ duration: 0.25 }}
+                                        className="flex items-center justify-between py-2.5 px-1 hover:bg-[#5c3818]/10 transition-colors"
                                     >
-                                        <div className="flex items-center gap-3">
-                                            <span className="w-6 h-6 rounded-full bg-[#C81D25]/30 border border-[#C81D25] text-xs font-bold flex items-center justify-center text-[#FDFBF7]">
-                                                {index + 1}
+                                        <div className="flex items-baseline gap-3">
+                                            <span className="font-crest text-xs font-bold text-[#6e4722]">
+                                                {index + 1}.
                                             </span>
-                                            <span className="font-medium text-[#FDFBF7]">{person}</span>
+                                            <span className="font-ink text-xl sm:text-2xl text-[#1c0f06]">
+                                                {person}
+                                            </span>
                                         </div>
 
-                                        <motion.button
-                                            type="button"
-                                            whileHover={{ scale: 1.15 }}
-                                            whileTap={{ scale: 0.9 }}
-                                            onClick={() => handleRemoveParticipant(person)}
-                                            aria-label={`Supprimer ${person}`}
-                                            className="p-1.5 rounded-lg text-[#FDFBF7]/50 hover:text-[#FF7A7A] hover:bg-[#C81D25]/20 transition-colors cursor-pointer"
+                                        <button
+                                            onClick={() => onRemoveParticipant(person)}
+                                            aria-label={`Rayer ${person}`}
+                                            className="p-1 text-[#6e4722] hover:text-[#8b1515] transition-colors cursor-pointer"
                                         >
-                                            <Trash2 className="w-4 h-4" />
-                                        </motion.button>
+                                            <X className="w-4 h-4" />
+                                        </button>
                                     </motion.li>
                                 ))}
                             </AnimatePresence>
@@ -171,27 +180,26 @@ export default function ParticipantsForm({
                     )}
                 </div>
 
-                {/* Bouton de lancement (bloqué si < 3) */}
-                <motion.button
-                    type="button"
-                    disabled={!canLaunch}
-                    whileHover={canLaunch ? { scale: 1.02 } : {}}
-                    whileTap={canLaunch ? { scale: 0.98 } : {}}
-                    onClick={onLaunchDraw}
-                    className={`w-full py-4 px-6 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center gap-2.5 transition-all ${canLaunch
-                            ? "bg-gradient-to-r from-[#C81D25] to-[#A6141B] text-white shadow-xl shadow-[#C81D25]/30 border border-[#F3D06B]/40 cursor-pointer"
-                            : "bg-[#0B251B]/60 text-[#FDFBF7]/40 border border-[#FDFBF7]/10 cursor-not-allowed"
-                        }`}
-                >
-                    <Sparkles className="w-5 h-5" />
-                    <span>
-                        {canLaunch
-                            ? "Lancer le tirage au sort"
-                            : `Ajoutez encore ${remainingNeeded} participant${remainingNeeded > 1 ? "s" : ""
+                {/* Pied du parchemin : Blason + Bouton */}
+                <div className="pt-3 border-t-2 border-[#6e4722]/40 space-y-3">
+                    <motion.button
+                        whileHover={canLaunch ? { scale: 1.01 } : {}}
+                        whileTap={canLaunch ? { scale: 0.99 } : {}}
+                        disabled={!canLaunch}
+                        onClick={onLaunchDraw}
+                        className={`w-full py-3.5 px-6 font-crest text-xs font-bold uppercase tracking-[0.2em] border transition-all ${canLaunch
+                                ? 'bg-[#26160a] hover:bg-[#3b2210] border-[#1a0e05] text-[#f3e5c8] shadow-lg cursor-pointer'
+                                : 'bg-[#cbb389]/60 text-[#705030] border-[#8c663e]/40 cursor-not-allowed'
                             }`}
-                    </span>
-                </motion.button>
+                    >
+                        {canLaunch
+                            ? `Jeter les ${participants.length} noms dans la Coupe`
+                            : `Encore ${3 - participants.length} nom${3 - participants.length > 1 ? 's' : ''} requis`}
+                    </motion.button>
+
+                    <HogwartsCrestStamp />
+                </div>
             </div>
-        </motion.section>
+        </motion.div>
     );
 }

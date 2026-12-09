@@ -1,24 +1,47 @@
 @import "tailwindcss";
 
-@theme {
-    --font-festive: "Mountains of Christmas", cursive;
-    --font-sans: "Plus Jakarta Sans", sans-serif;
+@layer base {
+    body {
+        font-family: 'IM Fell English', Georgia, serif;
+        overflow-x: hidden;
+        background-color: #090807;
+    }
+
+    .font-gothic {
+        font-family: 'UnifrakturMaguntia', cursive;
+    }
+
+    .font-crest {
+        font-family: 'Cinzel', serif;
+    }
+
+    .font-ink {
+        font-family: 'IM Fell English', Georgia, serif;
+    }
 }
 
-@layer utilities {
-    .perspective-1000 {
-        perspective: 1000px;
-    }
+/* Véritable feuille de parchemin vieilli avec bords brûlés et grain papier */
+.hogwarts-parchment {
+    background-color: #e6d2ad;
+    background-image:
+        radial-gradient(ellipse at 50% 45%, rgba(252, 244, 224, 0.72) 0%, rgba(224, 198, 152, 0.45) 62%, rgba(122, 78, 36, 0.75) 100%),
+        repeating-linear-gradient(0deg, rgba(84, 52, 22, 0.04) 0px, rgba(84, 52, 22, 0.04) 1px, transparent 1px, transparent 3px),
+        repeating-linear-gradient(90deg, rgba(84, 52, 22, 0.03) 0px, rgba(84, 52, 22, 0.03) 1px, transparent 1px, transparent 4px);
+    color: #241409;
+    border: 2px solid #6e4722;
+    /* Bords irréguliers façon parchemin déchiré */
+    border-radius: 3px 8px 4px 10px / 8px 4px 9px 3px;
+    box-shadow:
+        inset 0 0 42px rgba(78, 44, 14, 0.65),
+        inset 0 0 12px rgba(45, 22, 6, 0.75),
+        0 24px 55px rgba(0, 0, 0, 0.9);
+}
 
-    .perspective-1500 {
-        perspective: 1500px;
-    }
-
-    .preserve-3d {
-        transform-style: preserve-3d;
-    }
-
-    .backface-hidden {
-        backface-visibility: hidden;
-    }
+/* Sceau de cire rouge sombre pressé */
+.wax-seal {
+    background: radial-gradient(circle at 35% 30%, #b91c1c 0%, #7f1d1d 60%, #450a0a 100%);
+    box-shadow:
+        inset 0 2px 3px rgba(255, 220, 220, 0.3),
+        inset 0 -3px 5px rgba(25, 5, 5, 0.8),
+        0 4px 10px rgba(45, 22, 6, 0.55);
 }

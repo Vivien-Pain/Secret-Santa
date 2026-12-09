@@ -1,306 +1,250 @@
-import { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import confetti from "canvas-confetti";
-import {
-    Gift,
-    Eye,
-    EyeOff,
-    CheckCircle2,
-    ShieldAlert,
-    RotateCcw,
-    Sparkles,
-    X,
-} from "lucide-react";
-import GrinchSanta from "./GrinchSanta";
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { RotateCcw, Eye, X } from 'lucide-react';
 
 export default function DrawReveal({
     pairs,
     onMarkRevealed,
     onResetAll,
-    onEditParticipants,
+    onFlameColorChange,
 }) {
     const [selectedPair, setSelectedPair] = useState(null);
-    const [isFlipped, setIsFlipped] = useState(false);
-    const [justHidCard, setJustHidCard] = useState(false);
-    const [showSpoilerWarning, setShowSpoilerWarning] = useState(false);
-    const [showAdminRecap, setShowAdminRecap] = useState(false);
-
-    // Calcul de l'humeur du Grinch-Santa
-    const getGrinchMood = () => {
-        if (selectedPair && isFlipped) return "peeking"; // Il dévoile le secret !
-        if (selectedPair && !isFlipped) return "covering"; // Il attend sans regarder
-        if (justHidCard) return "covering"; // Il vient de cacher ses yeux après un tour
-        return "idle";
-    };
-
-    const handleOpenCard = (pair) => {
-        setJustHidCard(false);
-        setSelectedPair(pair);
-        setIsFlipped(false);
-    };
-
-    const handleFlipReveal = () => {
-        if (!isFlipped) {
-            setIsFlipped(true);
-            onMarkRevealed(selectedPair.giver);
-            confetti({
-                particleCount: 65,
-                spread: 70,
-                origin: { y: 0.6 },
-                colors: ["#9EE83B", "#C81D25", "#D4AF37", "#FDFBF7"],
-            });
-        }
-    };
-
-    const handleCloseCard = () => {
-        const wasRevealed = isFlipped;
-        setIsFlipped(false);
-        setTimeout(() => {
-            setSelectedPair(null);
-            if (wasRevealed) {
-                setJustHidCard(true);
-                setTimeout(() => setJustHidCard(false), 3200);
-            }
-        }, 150);
-    };
+    const [revealStep, setRevealStep] = useState('confirm-person');
+    const [showPensieveWarning, setShowPensieveWarning] = useState(false);
+    const [showPensieveList, setShowPensieveList] = useState(false);
 
     const revealedCount = pairs.filter((p) => p.revealed).length;
     const allRevealed = revealedCount === pairs.length;
 
-    return (
-        <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="w-full max-w-2xl mx-auto px-4 py-2"
-        >
-            {/* Barre supérieure */}
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <button
-                    onClick={onEditParticipants}
-                    className="inline-flex items-center gap-1.5 text-sm text-[#FDFBF7]/70 hover:text-[#9EE83B] transition-colors cursor-pointer"
-                >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>Modifier les participants</span>
-                </button>
+    const handleSelectPlayer = (pair) => {
+        setSelectedPair(pair);
+        setRevealStep('confirm-person');
+        onFlameColorChange(false);
+    };
 
-                <div className="px-3.5 py-1 rounded-full bg-[#143D2D] border border-[#D4AF37]/40 text-xs font-semibold text-[#F3D06B]">
-                    Progression : {revealedCount} / {pairs.length} révélés
+    const handleTriggerGoblet = () => {
+        onFlameColorChange(true);
+        setRevealStep('revealed');
+    };
+
+    const handleFinishTurn = () => {
+        if (selectedPair) {
+            onMarkRevealed(selectedPair.giver);
+        }
+        onFlameColorChange(false);
+        setSelectedPair(null);
+        setRevealStep('confirm-person');
+    };
+
+    return (
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="min-h-screen flex flex-col justify-end lg:justify-center py-6 lg:py-8 px-4 sm:px-8 max-w-lg lg:ml-auto lg:mr-14"
+        >
+            <div className="hogwarts-parchment p-6 sm:p-8 flex flex-col justify-between max-h-[70vh] lg:max-h-[88vh]">
+                {/* En-tête */}
+                <div className="flex items-start justify-between gap-4 border-b-2 border-[#6e4722]/40 pb-3">
+                    <div>
+                        <p className="font-crest text-[10px] font-bold uppercase tracking-[0.22em] text-[#7f1d1d]">
+                            {revealedCount} / {pairs.length} parchemins ouverts
+                        </p>
+                        <h2 className="font-gothic text-3xl sm:text-4xl text-[#1f1106] mt-0.5">
+                            Le Tirage
+                        </h2>
+                    </div>
+
+                    <button
+                        onClick={onResetAll}
+                        title="Nouveau tirage"
+                        className="p-2 border border-[#6e4722]/50 hover:bg-[#5c3818]/15 text-[#3d230d] transition-colors cursor-pointer"
+                    >
+                        <RotateCcw className="w-4 h-4" />
+                    </button>
+                </div>
+
+                {/* Zone centrale */}
+                <div className="my-4 overflow-y-auto pr-1">
+                    <AnimatePresence mode="wait">
+                        {!selectedPair ? (
+                            <motion.div
+                                key="list"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="space-y-2.5"
+                            >
+                                <p className="font-ink italic text-lg text-[#4a2e14] mb-3">
+                                    {allRevealed
+                                        ? 'Chaque sorcier a pris connaissance de son destinataire.'
+                                        : 'Passez le parchemin à la personne concernée :'}
+                                </p>
+
+                                {pairs.map((pair) => (
+                                    <motion.button
+                                        key={pair.giver}
+                                        whileHover={{ x: 4 }}
+                                        whileTap={{ scale: 0.99 }}
+                                        onClick={() => handleSelectPlayer(pair)}
+                                        className={`w-full px-4 py-3 border text-left flex items-center justify-between transition-all cursor-pointer ${pair.revealed
+                                                ? 'bg-[#cbb389]/45 border-[#6e4722]/25 text-[#6e5034]'
+                                                : 'bg-[#efe1c4]/85 border-[#6e4722]/60 hover:border-[#7f1d1d] hover:bg-[#f7ebd2] text-[#1f1106] shadow-sm'
+                                            }`}
+                                    >
+                                        <div>
+                                            <span className="font-ink text-xl sm:text-2xl block leading-none font-semibold">
+                                                {pair.giver}
+                                            </span>
+                                            <span className="font-crest text-[10px] font-bold uppercase tracking-[0.18em] text-[#5c3818] mt-1.5 block">
+                                                {pair.revealed ? 'Déjà consulté' : 'Sceau intact'}
+                                            </span>
+                                        </div>
+
+                                        {pair.revealed ? (
+                                            <span className="font-crest text-[11px] font-bold uppercase tracking-[0.15em] text-[#5c3818]/70">
+                                                Ouvert
+                                            </span>
+                                        ) : (
+                                            <span className="w-8 h-8 rounded-full wax-seal flex items-center justify-center font-crest text-xs font-bold text-[#f5ebd6]">
+                                                {pair.giver.charAt(0).toUpperCase()}
+                                            </span>
+                                        )}
+                                    </motion.button>
+                                ))}
+                            </motion.div>
+                        ) : (
+                            /* ÉCRAN ANTI-SPOILER & RÉVÉLATION */
+                            <motion.div
+                                key="stage"
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -10 }}
+                                className="py-2 text-center"
+                            >
+                                {revealStep === 'confirm-person' ? (
+                                    <div className="space-y-5 py-3">
+                                        <div className="w-14 h-14 mx-auto rounded-full wax-seal flex items-center justify-center font-crest text-xl font-bold text-[#f5ebd6]">
+                                            {selectedPair.giver.charAt(0).toUpperCase()}
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <p className="font-crest text-[10px] font-bold uppercase tracking-[0.25em] text-[#7f1d1d]">
+                                                Regard indiscret interdit
+                                            </p>
+                                            <h3 className="font-gothic text-3xl sm:text-4xl text-[#1f1106]">
+                                                Parchemin de {selectedPair.giver}
+                                            </h3>
+                                            <p className="font-ink italic text-lg text-[#4a2e14] max-w-xs mx-auto">
+                                                Assurez-vous d’être seul devant l’écran avant de briser le sceau de cire.
+                                            </p>
+                                        </div>
+
+                                        <div className="flex flex-col gap-2.5 pt-2">
+                                            <motion.button
+                                                whileHover={{ scale: 1.02 }}
+                                                whileTap={{ scale: 0.98 }}
+                                                onClick={handleTriggerGoblet}
+                                                className="w-full py-3.5 px-6 bg-[#7f1d1d] hover:bg-[#991b1b] border border-[#3d1f0a] text-[#f5ebd6] font-crest text-xs font-bold uppercase tracking-[0.2em] shadow-md cursor-pointer transition-colors"
+                                            >
+                                                Briser le sceau
+                                            </motion.button>
+
+                                            <button
+                                                onClick={() => setSelectedPair(null)}
+                                                className="py-2 font-crest text-[11px] font-bold uppercase tracking-[0.18em] text-[#5c3818] hover:text-[#1f1106] cursor-pointer"
+                                            >
+                                                Retour à la liste
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    /* NOM RÉVÉLÉ À L'ENCRE SUR LE PARCHEMIN */
+                                    <div className="space-y-5 py-2">
+                                        <p className="font-crest text-[10px] font-bold uppercase tracking-[0.24em] text-[#7f1d1d]">
+                                            Verdict de la Coupe pour {selectedPair.giver}
+                                        </p>
+
+                                        <motion.div
+                                            initial={{ scale: 0.9, opacity: 0 }}
+                                            animate={{ scale: 1, opacity: 1 }}
+                                            transition={{ type: 'spring', stiffness: 200, damping: 18 }}
+                                            className="py-7 px-5 border-2 border-double border-[#5c3818] bg-[#f4e8cf]/70"
+                                        >
+                                            <p className="font-ink italic text-xl text-[#4a2e14] mb-2">
+                                                Tu devras offrir un présent à :
+                                            </p>
+                                            <p className="font-gothic text-4xl sm:text-5xl text-[#1a0d04] tracking-wide">
+                                                {selectedPair.receiver}
+                                            </p>
+                                        </motion.div>
+
+                                        <motion.button
+                                            whileHover={{ scale: 1.02 }}
+                                            whileTap={{ scale: 0.98 }}
+                                            onClick={handleFinishTurn}
+                                            className="w-full py-3.5 px-6 bg-[#26160a] hover:bg-[#3b2210] text-[#f3e5c8] font-crest text-xs font-bold uppercase tracking-[0.2em] cursor-pointer transition-colors"
+                                        >
+                                            Refermer et passer au suivant
+                                        </motion.button>
+                                    </div>
+                                )}
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
+
+                {/* Lien Pensine en bas du parchemin */}
+                <div className="pt-3 border-t-2 border-[#6e4722]/40 flex justify-center">
+                    <button
+                        onClick={() => setShowPensieveWarning(true)}
+                        className="inline-flex items-center gap-2 font-crest text-[11px] font-bold uppercase tracking-[0.18em] text-[#5c3818] hover:text-[#7f1d1d] transition-colors cursor-pointer"
+                    >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Consulter la Pensine</span>
+                    </button>
                 </div>
             </div>
 
-            {/* Mascotte Grinch-Santa en haut de la scène */}
-            <div className="text-center mb-6">
-                <GrinchSanta mood={getGrinchMood()} />
-
-                <motion.div
-                    key={justHidCard ? "hiding" : "normal"}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="mt-2"
-                >
-                    <h2 className="font-festive text-4xl sm:text-5xl font-bold text-[#FDFBF7]">
-                        {justHidCard
-                            ? "Je ne regarde pas, promis !"
-                            : allRevealed
-                                ? "Tout le monde a sa cible !"
-                                : "Qui ose s'approcher ?"}
-                    </h2>
-                    <p className="text-sm text-[#FDFBF7]/75 max-w-md mx-auto mt-1">
-                        {justHidCard
-                            ? "Passe l'appareil au prochain participant sans tricher..."
-                            : allRevealed
-                                ? "Mes lèvres sont scellées. Joyeux Noël (ou presque) !"
-                                : "Touche uniquement ton prénom : je te dirai à qui offrir un cadeau."}
-                    </p>
-                </motion.div>
-            </div>
-
-            {/* Grille des participants */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-8">
-                {pairs.map((pair, idx) => (
-                    <motion.button
-                        key={pair.giver}
-                        initial={{ opacity: 0, y: 15 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: idx * 0.05 }}
-                        whileHover={{ scale: 1.02, y: -2 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => handleOpenCard(pair)}
-                        className={`flex items-center justify-between p-4 rounded-2xl border text-left transition-all cursor-pointer shadow-lg ${pair.revealed
-                                ? "bg-[#143D2D]/50 border-[#9EE83B]/20 text-[#FDFBF7]/65"
-                                : "bg-gradient-to-r from-[#143D2D] to-[#1A4D39] border-[#D4AF37]/50 text-[#FDFBF7] hover:border-[#9EE83B]"
-                            }`}
-                    >
-                        <div className="flex items-center gap-3">
-                            <div
-                                className={`w-10 h-10 rounded-xl flex items-center justify-center ${pair.revealed
-                                        ? "bg-[#0B251B] text-[#9EE83B]"
-                                        : "bg-[#C81D25] text-white shadow-md"
-                                    }`}
-                            >
-                                {pair.revealed ? (
-                                    <CheckCircle2 className="w-5 h-5" />
-                                ) : (
-                                    <Gift className="w-5 h-5" />
-                                )}
-                            </div>
-                            <div>
-                                <p className="font-bold text-lg leading-tight">{pair.giver}</p>
-                                <p className="text-xs text-[#F3D06B]/85">
-                                    {pair.revealed ? "Déjà consulté (revoir)" : "Toucher pour découvrir"}
-                                </p>
-                            </div>
-                        </div>
-
-                        <Eye className="w-5 h-5 text-[#9EE83B]/80" />
-                    </motion.button>
-                ))}
-            </div>
-
-            {/* Bouton Vue Organisateur */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4 border-t border-[#D4AF37]/20">
-                <button
-                    onClick={() => setShowSpoilerWarning(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B251B] hover:bg-[#143D2D] border border-[#D4AF37]/30 text-sm text-[#FDFBF7]/80 hover:text-[#F3D06B] transition-colors cursor-pointer"
-                >
-                    <ShieldAlert className="w-4 h-4 text-[#D4AF37]" />
-                    <span>Voir le récapitulatif complet</span>
-                </button>
-
-                <button
-                    onClick={onResetAll}
-                    className="text-xs text-[#FDFBF7]/50 hover:text-[#FF8A8A] underline underline-offset-4 cursor-pointer"
-                >
-                    Réinitialiser tout le tirage
-                </button>
-            </div>
-
-            {/* MODALE DE RÉVÉLATION AVEC LE GRINCH-SANTA */}
+            {/* Modale 1 : Avertissement */}
             <AnimatePresence>
-                {selectedPair && (
+                {showPensieveWarning && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+                        className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
                     >
                         <motion.div
-                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                            className="w-full max-w-sm flex flex-col items-center"
+                            initial={{ scale: 0.94, y: 14 }}
+                            animate={{ scale: 1, y: 0 }}
+                            exit={{ scale: 0.94, y: 14 }}
+                            className="hogwarts-parchment max-w-md w-full p-7 text-center space-y-4"
                         >
-                            {/* Le Grinch réagit en direct au-dessus de la carte */}
-                            <div className="-mb-6 z-20 scale-90">
-                                <GrinchSanta mood={isFlipped ? "peeking" : "covering"} />
-                            </div>
-
-                            {/* Carte 3D */}
-                            <div className="perspective-1000 w-full h-76 mb-5">
-                                <motion.div
-                                    animate={{ rotateY: isFlipped ? 180 : 0 }}
-                                    transition={{ type: "spring", stiffness: 220, damping: 22 }}
-                                    className="relative w-full h-full preserve-3d"
-                                >
-                                    {/* FACE AVANT : Le Grinch garde les yeux fermés */}
-                                    <div
-                                        onClick={handleFlipReveal}
-                                        className="absolute inset-0 backface-hidden rounded-3xl bg-gradient-to-br from-[#C81D25] to-[#7F0913] border-2 border-[#D4AF37] p-6 pt-8 flex flex-col items-center justify-center text-center shadow-2xl cursor-pointer"
-                                    >
-                                        <p className="text-xs uppercase tracking-widest text-[#FFF248] font-bold mb-1">
-                                            Chut... Je ferme les yeux !
-                                        </p>
-                                        <h3 className="text-2xl font-bold text-white mb-2">
-                                            Es-tu bien {selectedPair.giver} ?
-                                        </h3>
-                                        <p className="text-sm text-white/85 mb-5">
-                                            Vérifie que personne ne regarde l'écran autour de toi.
-                                        </p>
-                                        <span className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#9EE83B] text-[#0B251B] font-extrabold text-sm shadow-lg">
-                                            <Sparkles className="w-4 h-4" />
-                                            Toucher pour dévoiler le nom
-                                        </span>
-                                    </div>
-
-                                    {/* FACE ARRIÈRE : Le Grinch ouvre grand les yeux et donne le nom */}
-                                    <div
-                                        style={{ transform: "rotateY(180deg)" }}
-                                        className="absolute inset-0 backface-hidden rounded-3xl bg-gradient-to-br from-[#143D2D] to-[#081C14] border-2 border-[#9EE83B] p-6 pt-8 flex flex-col items-center justify-center text-center shadow-2xl"
-                                    >
-                                        <p className="text-sm text-[#9EE83B] font-semibold mb-2">
-                                            Héhéhé ! {selectedPair.giver}, ta cible secrète est :
-                                        </p>
-                                        <div className="my-3 px-6 py-4 rounded-2xl bg-[#0B251B] border-2 border-[#D4AF37] w-full shadow-inner">
-                                            <p className="font-festive text-5xl font-bold text-[#FFF248] break-words">
-                                                {selectedPair.receiver}
-                                            </p>
-                                        </div>
-                                        <p className="text-xs text-[#FDFBF7]/75">
-                                            Mémorise ce nom et cache-le vite avant de passer l'appareil !
-                                        </p>
-                                    </div>
-                                </motion.div>
-                            </div>
-
-                            {/* Bouton Cacher / Passer */}
-                            <motion.button
-                                whileHover={{ scale: 1.03 }}
-                                whileTap={{ scale: 0.97 }}
-                                onClick={handleCloseCard}
-                                className="w-full py-3.5 px-6 rounded-2xl bg-[#D4AF37] hover:bg-[#E2BE48] text-[#0B251B] font-extrabold flex items-center justify-center gap-2 shadow-xl cursor-pointer"
-                            >
-                                <EyeOff className="w-5 h-5" />
-                                <span>
-                                    {isFlipped
-                                        ? "Cacher et passer l'appareil"
-                                        : "Annuler / Fermer"}
-                                </span>
-                            </motion.button>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* MODALE CONFIRMATION ORGANISATEUR */}
-            <AnimatePresence>
-                {showSpoilerWarning && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
-                    >
-                        <motion.div
-                            initial={{ scale: 0.92, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.92, opacity: 0 }}
-                            className="w-full max-w-md rounded-3xl bg-[#103325] border-2 border-[#C81D25] p-6 text-center shadow-2xl"
-                        >
-                            <div className="w-14 h-14 rounded-full bg-[#C81D25]/20 border border-[#C81D25] flex items-center justify-center mx-auto mb-4">
-                                <ShieldAlert className="w-7 h-7 text-[#FF7A7A]" />
-                            </div>
-                            <h3 className="text-xl font-bold text-[#FDFBF7] mb-2">
-                                Êtes-vous sûr ? Attention aux spoilers !
-                            </h3>
-                            <p className="text-sm text-[#FDFBF7]/75 mb-6">
-                                Cet écran va révéler <strong>toutes les paires</strong> du Secret Santa en clair. À n'utiliser qu'en cas d'oubli d'un participant.
+                            <p className="font-crest text-[10px] font-bold uppercase tracking-[0.25em] text-[#7f1d1d]">
+                                Attention aux spoilers
                             </p>
-                            <div className="flex gap-3">
+                            <h3 className="font-gothic text-3xl text-[#1f1106]">
+                                Ouvrir la Pensine ?
+                            </h3>
+                            <p className="font-ink italic text-lg text-[#4a2e14]">
+                                Tous les noms tirés apparaîtront en clair sur ce parchemin.
+                            </p>
+                            <div className="flex gap-3 pt-2">
                                 <button
-                                    onClick={() => setShowSpoilerWarning(false)}
-                                    className="flex-1 py-3 rounded-xl bg-[#0B251B] text-[#FDFBF7] font-semibold border border-[#FDFBF7]/20 cursor-pointer"
+                                    onClick={() => setShowPensieveWarning(false)}
+                                    className="flex-1 py-2.5 border border-[#5c3818] text-[#3d230d] font-crest text-[11px] font-bold uppercase tracking-[0.16em] cursor-pointer"
                                 >
                                     Annuler
                                 </button>
                                 <button
                                     onClick={() => {
-                                        setShowSpoilerWarning(false);
-                                        setShowAdminRecap(true);
+                                        setShowPensieveWarning(false);
+                                        setShowPensieveList(true);
                                     }}
-                                    className="flex-1 py-3 rounded-xl bg-[#C81D25] hover:bg-[#D9232C] text-white font-bold cursor-pointer"
+                                    className="flex-1 py-2.5 bg-[#7f1d1d] text-[#f5ebd6] font-crest text-[11px] font-bold uppercase tracking-[0.16em] cursor-pointer"
                                 >
-                                    Révéler tout
+                                    Afficher
                                 </button>
                             </div>
                         </motion.div>
@@ -308,60 +252,56 @@ export default function DrawReveal({
                 )}
             </AnimatePresence>
 
-            {/* MODALE RÉCAPITULATIF ORGANISATEUR */}
+            {/* Modale 2 : Récapitulatif */}
             <AnimatePresence>
-                {showAdminRecap && (
+                {showPensieveList && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+                        className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
                     >
                         <motion.div
-                            initial={{ scale: 0.92, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.92, opacity: 0 }}
-                            className="w-full max-w-md rounded-3xl bg-[#103325] border border-[#D4AF37]/50 p-6 shadow-2xl"
+                            initial={{ scale: 0.94, y: 14 }}
+                            animate={{ scale: 1, y: 0 }}
+                            exit={{ scale: 0.94, y: 14 }}
+                            className="hogwarts-parchment max-w-md w-full p-7 space-y-4"
                         >
-                            <div className="flex items-center justify-between mb-4">
-                                <h3 className="font-festive text-3xl font-bold text-[#F3D06B]">
-                                    Récapitulatif Organisateur
+                            <div className="flex items-center justify-between border-b-2 border-[#6e4722]/40 pb-2">
+                                <h3 className="font-gothic text-3xl text-[#1f1106]">
+                                    La Pensine
                                 </h3>
                                 <button
-                                    onClick={() => setShowAdminRecap(false)}
-                                    className="p-1.5 rounded-lg bg-[#0B251B] text-[#FDFBF7]/70 hover:text-white cursor-pointer"
+                                    onClick={() => setShowPensieveList(false)}
+                                    className="text-[#4a2e14] hover:text-[#1f1106] cursor-pointer"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
                             </div>
 
-                            <ul className="space-y-2 max-h-72 overflow-y-auto pr-1 mb-6">
-                                {pairs.map((pair) => (
+                            <ul className="divide-y divide-[#6e4722]/25 max-h-72 overflow-y-auto">
+                                {pairs.map((p) => (
                                     <li
-                                        key={pair.giver}
-                                        className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#0B251B] border border-[#D4AF37]/20 text-sm"
+                                        key={p.giver}
+                                        className="py-2.5 flex items-center justify-between font-ink text-xl"
                                     >
-                                        <span className="font-semibold text-[#FDFBF7]">
-                                            {pair.giver}
-                                        </span>
-                                        <span className="text-[#9EE83B]">offre à ➔</span>
-                                        <span className="font-bold text-[#FFF248]">
-                                            {pair.receiver}
-                                        </span>
+                                        <span className="text-[#1f1106] font-semibold">{p.giver}</span>
+                                        <span className="italic text-base text-[#5c3818]">offre à</span>
+                                        <span className="text-[#7f1d1d] font-bold">{p.receiver}</span>
                                     </li>
                                 ))}
                             </ul>
 
                             <button
-                                onClick={() => setShowAdminRecap(false)}
-                                className="w-full py-3 rounded-xl bg-[#D4AF37] text-[#0B251B] font-bold cursor-pointer"
+                                onClick={() => setShowPensieveList(false)}
+                                className="w-full py-3 bg-[#26160a] text-[#f3e5c8] font-crest text-xs font-bold uppercase tracking-[0.2em] cursor-pointer"
                             >
-                                Fermer le récapitulatif
+                                Refermer
                             </button>
                         </motion.div>
                     </motion.div>
                 )}
             </AnimatePresence>
-        </motion.section>
+        </motion.div>
     );
 }
