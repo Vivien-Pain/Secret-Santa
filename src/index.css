@@ -1,1 +1,24 @@
 @import "tailwindcss";
+
+@theme {
+    --font-festive: "Mountains of Christmas", cursive;
+    --font-sans: "Plus Jakarta Sans", sans-serif;
+}
+
+@layer utilities {
+    .perspective-1000 {
+        perspective: 1000px;
+    }
+
+    .perspective-1500 {
+        perspective: 1500px;
+    }
+
+    .preserve-3d {
+        transform-style: preserve-3d;
+    }
+
+    .backface-hidden {
+        backface-visibility: hidden;
+    }
+}
