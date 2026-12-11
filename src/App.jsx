@@ -17,7 +17,6 @@ export default function App() {
 
     const handleToggleAudio = () => {
         setIsMuted((prev) => !prev);
-        // Ajoute ici ta logique pour jouer/mettre en pause ton fichier audio
     };
 
     const handleAddParticipant = (name) => {
@@ -33,6 +32,7 @@ export default function App() {
         setPairs(generatedPairs);
         setIsBurningRed(false);
         setScreen('reveal');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const handleMarkRevealed = (giverName) => {
@@ -47,58 +47,63 @@ export default function App() {
         setPairs([]);
         setIsBurningRed(false);
         setScreen('participants');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     return (
-        <main className="relative min-h-screen w-full overflow-hidden film-grain">
-            {/* Bouton Audio style gravure laiton */}
+        <main className="relative min-h-dvh w-full film-grain">
+            {/* Bouton Audio fixe en haut à droite */}
             <button
                 onClick={handleToggleAudio}
                 aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
-                className="fixed top-5 right-5 z-40 p-2.5 bg-[#0d0b09]/80 border border-[#c5a059]/35 text-[#c5a059] hover:bg-[#1a1612] backdrop-blur-md transition-colors cursor-pointer"
+                className="fixed top-4 right-4 sm:top-5 sm:right-5 z-40 p-3 rounded-sm hall-glass-btn text-gold cursor-pointer"
             >
                 {isMuted ? (
-                    <VolumeX className="w-4 h-4 text-[#786f61]" />
+                    <VolumeX className="w-5 h-5 text-gold-dim" />
                 ) : (
-                    <Volume2 className="w-4 h-4" />
+                    <Volume2 className="w-5 h-5 text-gold" />
                 )}
             </button>
 
-            {/* Scène 3D persistante en arrière-plan */}
-            <GreatHall3D isBurningRed={isBurningRed} />
+            {/* Scène 3D persistante en arrière-plan : z-0 (et non -z-10) pour rester au-dessus du fond du body */}
+            <div className="fixed inset-0 z-0 pointer-events-none">
+                <GreatHall3D isBurningRed={isBurningRed} />
+            </div>
 
-            {/* Navigation animée entre les 3 écrans */}
-            <AnimatePresence mode="wait">
-                {screen === 'landing' && (
-                    <Landing
-                        key="landing"
-                        onStart={() => setScreen('participants')}
-                        hasSavedSession={pairs.length >= 3}
-                        onResume={() => setScreen('reveal')}
-                    />
-                )}
+            {/* Contenu UI défilant au premier plan (z-10) */}
+            <div className="relative z-10 w-full">
+                <AnimatePresence mode="wait">
+                    {screen === 'landing' && (
+                        <Landing
+                            key="landing"
+                            onStart={() => setScreen('participants')}
+                            hasSavedSession={pairs.length >= 3}
+                            onResume={() => setScreen('reveal')}
+                        />
+                    )}
 
-                {screen === 'participants' && (
-                    <ParticipantsForm
-                        key="participants"
-                        participants={participants}
-                        onAddParticipant={handleAddParticipant}
-                        onRemoveParticipant={handleRemoveParticipant}
-                        onLaunchDraw={handleLaunchDraw}
-                        onBack={() => setScreen('landing')}
-                    />
-                )}
+                    {screen === 'participants' && (
+                        <ParticipantsForm
+                            key="participants"
+                            participants={participants}
+                            onAddParticipant={handleAddParticipant}
+                            onRemoveParticipant={handleRemoveParticipant}
+                            onLaunchDraw={handleLaunchDraw}
+                            onBack={() => setScreen('landing')}
+                        />
+                    )}
 
-                {screen === 'reveal' && (
-                    <DrawReveal
-                        key="reveal"
-                        pairs={pairs}
-                        onMarkRevealed={handleMarkRevealed}
-                        onResetAll={handleResetAll}
-                        onFlameColorChange={setIsBurningRed}
-                    />
-                )}
-            </AnimatePresence>
+                    {screen === 'reveal' && (
+                        <DrawReveal
+                            key="reveal"
+                            pairs={pairs}
+                            onMarkRevealed={handleMarkRevealed}
+                            onResetAll={handleResetAll}
+                            onFlameColorChange={setIsBurningRed}
+                        />
+                    )}
+                </AnimatePresence>
+            </div>
         </main>
     );
 }

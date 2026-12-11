@@ -1,47 +1,134 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   THÈME & JETONS DE COULEURS (Tailwind v4 @theme + CSS Variables)
+   ========================================================================== */
+@theme {
+    /* Polices haute lisibilité */
+    --font-display: "Cinzel", Georgia, serif;
+    --font-ink: "Lora", "IM Fell English", Georgia, serif;
+
+    /* Palette Grande Salle & Or */
+    --color-void: #090807;
+    --color-hall-surface: rgba(13, 11, 9, 0.82);
+    --color-hall-surface-hover: rgba(26, 22, 18, 0.94);
+    --color-hall-overlay: rgba(6, 5, 4, 0.85);
+    --color-gold: #d4af63;
+    --color-gold-muted: rgba(212, 175, 99, 0.4);
+    --color-gold-light: #f6eedc;
+    --color-gold-dim: #9c8f7a;
+
+    /* Palette Parchemin */
+    --color-parchment-base: #ead8b8;
+    --color-parchment-item: rgba(247, 237, 216, 0.88);
+    --color-parchment-item-hover: rgba(253, 247, 234, 0.98);
+    --color-parchment-muted: rgba(206, 182, 140, 0.55);
+    --color-parchment-border: rgba(110, 71, 34, 0.45);
+    --color-parchment-border-strong: #5c3818;
+
+    /* Palette Encre */
+    --color-ink-primary: #1a0e05;
+    --color-ink-secondary: #422811;
+    --color-ink-muted: #6b4726;
+
+    /* Palette Cire & Sceau (Gryffondor / Coupe de Feu) */
+    --color-wax: #851d1d;
+    --color-wax-hover: #a12323;
+    --color-wax-dark: #450a0a;
+    --color-wax-text: #faf2e1;
+
+    /* Bouton d'action sombre */
+    --color-umber: #241409;
+    --color-umber-hover: #3b2210;
+}
+
+:root {
+    --parchment-glow: rgba(253, 246, 228, 0.82);
+    --parchment-mid: rgba(230, 206, 164, 0.86);
+    --parchment-edge: rgba(138, 90, 44, 0.92);
+    --parchment-grain: rgba(84, 52, 22, 0.045);
+    --parchment-shadow-inner: rgba(78, 44, 14, 0.58);
+    --parchment-shadow-outer: rgba(0, 0, 0, 0.85);
+    --wax-highlight: #c22525;
+    --wax-mid: #851d1d;
+    --wax-shadow: #420909;
+}
+
+/* ==========================================================================
+   BASE & SCROLL GLOBAL UNIQUE
+   ========================================================================== */
 @layer base {
+
+    html,
     body {
-        font-family: 'IM Fell English', Georgia, serif;
+        min-height: 100%;
+        margin: 0;
+        padding: 0;
+        background-color: var(--color-void);
+        color: var(--color-gold-light);
+        font-family: var(--font-ink);
+        font-size: 16px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
         overflow-x: hidden;
-        background-color: #090807;
-    }
-
-    .font-gothic {
-        font-family: 'UnifrakturMaguntia', cursive;
-    }
-
-    .font-crest {
-        font-family: 'Cinzel', serif;
-    }
-
-    .font-ink {
-        font-family: 'IM Fell English', Georgia, serif;
+        overflow-y: auto;
     }
 }
 
-/* Véritable feuille de parchemin vieilli avec bords brûlés et grain papier */
+/* ==========================================================================
+   COMPOSANTS THÉMATIQUES RÉUTILISABLES
+   ========================================================================== */
+
+/* Feuille de parchemin légèrement translucide pour apercevoir la Grande Salle */
 .hogwarts-parchment {
-    background-color: #e6d2ad;
+    background-color: var(--parchment-mid);
     background-image:
-        radial-gradient(ellipse at 50% 45%, rgba(252, 244, 224, 0.72) 0%, rgba(224, 198, 152, 0.45) 62%, rgba(122, 78, 36, 0.75) 100%),
-        repeating-linear-gradient(0deg, rgba(84, 52, 22, 0.04) 0px, rgba(84, 52, 22, 0.04) 1px, transparent 1px, transparent 3px),
-        repeating-linear-gradient(90deg, rgba(84, 52, 22, 0.03) 0px, rgba(84, 52, 22, 0.03) 1px, transparent 1px, transparent 4px);
-    color: #241409;
-    border: 2px solid #6e4722;
-    /* Bords irréguliers façon parchemin déchiré */
-    border-radius: 3px 8px 4px 10px / 8px 4px 9px 3px;
+        radial-gradient(ellipse at 50% 42%,
+            var(--parchment-glow) 0%,
+            var(--parchment-mid) 65%,
+            var(--parchment-edge) 100%),
+        repeating-linear-gradient(0deg,
+            var(--parchment-grain) 0px,
+            var(--parchment-grain) 1px,
+            transparent 1px,
+            transparent 3px);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: var(--color-ink-primary);
+    border: 2px solid var(--color-parchment-border-strong);
+    border-radius: 4px 10px 6px 12px / 10px 5px 11px 4px;
     box-shadow:
-        inset 0 0 42px rgba(78, 44, 14, 0.65),
-        inset 0 0 12px rgba(45, 22, 6, 0.75),
-        0 24px 55px rgba(0, 0, 0, 0.9);
+        inset 0 0 36px var(--parchment-shadow-inner),
+        0 20px 50px var(--parchment-shadow-outer);
 }
 
-/* Sceau de cire rouge sombre pressé */
+/* Sceau de cire rouge */
 .wax-seal {
-    background: radial-gradient(circle at 35% 30%, #b91c1c 0%, #7f1d1d 60%, #450a0a 100%);
+    background: radial-gradient(circle at 35% 30%,
+            var(--wax-highlight) 0%,
+            var(--wax-mid) 60%,
+            var(--wax-shadow) 100%);
     box-shadow:
-        inset 0 2px 3px rgba(255, 220, 220, 0.3),
-        inset 0 -3px 5px rgba(25, 5, 5, 0.8),
-        0 4px 10px rgba(45, 22, 6, 0.55);
+        inset 0 2px 3px rgba(255, 230, 230, 0.35),
+        inset 0 -3px 5px rgba(25, 5, 5, 0.75),
+        0 4px 10px rgba(45, 22, 6, 0.5);
+}
+
+/* Panneau vitré sombre de la Grande Salle */
+.hall-glass-btn {
+    background-color: var(--color-hall-surface);
+    border: 1px solid var(--color-gold-muted);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.hall-glass-btn:hover {
+    background-color: var(--color-hall-surface-hover);
+    border-color: var(--color-gold);
+}
+
+/* Ombre portée pour garantir la lisibilité du texte sur la scène 3D */
+.text-hall-shadow {
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.9);
 }
