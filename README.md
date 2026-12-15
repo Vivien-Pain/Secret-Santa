@@ -1,5 +1,7 @@
 # Mini-Projet (6h) — Application Web « Secret Santa »
 
+https://vivien-pain.github.io/Secret-Santa/
+
 ## 1. Contexte & Objectif
 
 À l'approche des fêtes de fin d'année, vous devez concevoir et développer une Single Page Application (SPA) ludique et interactive permettant d'organiser un **Secret Santa** (Père Noël Secret) entre amis ou collègues sur un seul appareil partagé (mode _Pass & Play_).
@@ -55,4 +57,4 @@
 
 # Cadeau
 
-[css-wrapped-2026](https://chrome.dev/css-wrapped-2026)
+
