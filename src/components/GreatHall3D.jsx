@@ -731,7 +731,7 @@ export default function GreatHall3D({ screen = 'landing', isBurningRed = false, 
     const { stoneTex, windowTex, roseTex, houseBanners, runeRingTex } = useHogwartsTextures();
 
     return (
-        <div className="fixed inset-0 -z-10 pointer-events-none">
+        <div className="absolute inset-0 pointer-events-none">
             <Canvas camera={{ position: [0, 1.45, 21.5], fov: 46 }} dpr={[1, 2]}>
                 <color attach="background" args={['#090807']} />
                 <fog attach="fog" args={['#090807', 12, 40]} />
